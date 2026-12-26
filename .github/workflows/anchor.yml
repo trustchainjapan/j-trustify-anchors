@@ -54,7 +54,7 @@ jobs:
       - name: 変更をコミットする
         run: |
           git config user.name  "j-trustify-anchor"
-          git config user.email "anchor@users.noreply.github.com"
+          git config user.email "anchor@j-trustify.invalid"
           if [ -z "$(git status --porcelain)" ]; then
             echo "変更なし"
             exit 0
