@@ -1,0 +1,79 @@
+name: 日次アンカー
+
+on:
+  schedule:
+    # 00:00 UTC = 09:00 JST
+    - cron: "0 0 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anchor
+  cancel-in-progress: false
+
+jobs:
+  anchor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # スクリプト本体は Node（npm 依存はゼロ。組み込みの fetch で DB を読む）
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # 時刻証明は OpenTimestamps 公式 CLI に任せる。
+      # requirements.txt で版もファイルのハッシュも固定してあり、
+      # --require-hashes なので中身が変わったら入らない。
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: OpenTimestamps CLI を入れる
+        run: |
+          python -m pip install --require-hashes --no-deps -r requirements.txt
+          ots --version
+
+      # ペイロードの組み立てが凍結仕様からずれていないかを先に確かめる。
+      # ずれたまま刻むと、刻んだ値の意味が失われる。
+      - name: 自己診断（凍結テストベクタ）
+        run: npm run selftest
+
+      - name: 記録の要約を刻む
+        env:
+          # anchor.mjs が「要確認」をここに書き出す（runner コンテキストはステップ単位でしか使えない）。
+          ANCHOR_ALERTS_FILE: ${{ runner.temp }}/anchor-alerts.txt
+          # どちらも公開値。アプリのクライアントバンドルにも含まれている。
+          # 秘密ではないが、取り違えを防ぐため Secrets に置いている。
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: npm run anchor
+
+      - name: 変更をコミットする
+        run: |
+          git config user.name  "j-trustify-anchor"
+          git config user.email "anchor@users.noreply.github.com"
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "変更なし"
+            exit 0
+          fi
+          git add -A
+          git commit -m "anchor: $(date -u +%Y-%m-%d)"
+          git push
+
+      # ★ 提出失敗・未確定の放置・日付の空きは、処理を止めずに要確認として集めている
+      #   （ペイロードと INDEX.md を先にコミットして残すため）。ここでジョブを失敗させ、
+      #   GitHub の失敗通知で人に届ける。
+      - name: 要確認があればジョブを失敗させる
+        if: always()
+        env:
+          ANCHOR_ALERTS_FILE: ${{ runner.temp }}/anchor-alerts.txt
+        run: |
+          f="$ANCHOR_ALERTS_FILE"
+          if [ -s "$f" ]; then
+            while IFS= read -r line; do echo "::error::$line"; done < "$f"
+            exit 1
+          fi
+          echo "要確認なし"

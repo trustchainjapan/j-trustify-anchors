@@ -1,0 +1,11 @@
+{
+  "name": "j-trustify-anchors",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "J-Trustify の記録の要約を日次で外部の公開台帳に記録する（npm 依存なし。時刻証明は OpenTimestamps 公式 CLI）",
+  "scripts": {
+    "anchor": "node scripts/anchor.mjs",
+    "selftest": "node scripts/anchor.mjs --selftest"
+  }
+}
