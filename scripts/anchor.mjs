@@ -457,7 +457,7 @@ for (const jp of listAnchors()) {
         : info.pending > 0
           ? "未確定"
           : "証明なし";
-  const rel = jp.slice(jp.indexOf("anchors")).replace(/\\/g, "/");
+  const rel = `anchors${jp.slice(ANCHORS.length)}`.replace(/\\/g, "/"); // リポジトリの名前にも「anchors」が入るので、字では探さない
   rows.push({ date: rel.slice(-15, -5), rel, headHash, sha: sha256Hex(bytes), status });
 }
 rows.reverse();
