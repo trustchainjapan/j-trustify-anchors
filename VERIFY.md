@@ -11,7 +11,7 @@
 ```bash
 sudo apt update
 sudo apt install -y git curl python3-venv nodejs
-git clone 【このリポジトリの場所】 anchor-check
+git clone https://github.com/trustchainjapan/j-trustify-anchors anchor-check
 cd anchor-check
 ```
 
@@ -28,7 +28,7 @@ cd anchor-check
 **確かめたい記録ができた日の、すぐ後の日付を選んでください。** 新しい日付だけを確かめると、その間に記録が作り直されていても分かりません。
 
 ```bash
-cat anchors/【年】/【月】/【年-月-日】.json
+cat anchors/2026/12/2026-12-26.json
 ```
 
 ファイルの中身は次の形の1行です（改行も余分な空白も含みません）。
@@ -48,7 +48,7 @@ cat anchors/【年】/【月】/【年-月-日】.json
 ファイルの中身をそのまま SHA-256 にかけ、[INDEX.md](INDEX.md) の同じ日付の行にある「ペイロードの sha256」と一致することを確認します。
 
 ```bash
-sha256sum anchors/【年】/【月】/【年-月-日】.json
+sha256sum anchors/2026/12/2026-12-26.json
 ```
 
 ### 手順3 — 時刻の記録を確認する
@@ -58,7 +58,7 @@ sha256sum anchors/【年】/【月】/【年-月-日】.json
 ```bash
 python3 -m venv ots-env
 ./ots-env/bin/pip install opentimestamps-client
-./ots-env/bin/ots --no-bitcoin verify anchors/【年】/【月】/【年-月-日】.json.ots
+./ots-env/bin/ots --no-bitcoin verify anchors/2026/12/2026-12-26.json.ots
 ```
 
 次のように表示されます。`NNNNNN` は Bitcoin のブロックの番号、`xxxx…` は、そのブロックにあるはずの値です。
@@ -96,7 +96,7 @@ done
 参照先も信じずに確かめるには、ご自分の環境で Bitcoin Core を動かし、Bitcoin のデータをすべて取り込み終わってから、`--no-bitcoin` を付けずに実行します。
 
 ```
-./ots-env/bin/ots verify anchors/【年】/【月】/【年-月-日】.json.ots
+./ots-env/bin/ots verify anchors/2026/12/2026-12-26.json.ots
 ```
 
 `Success! Bitcoin block NNNNNN attests existence as of YYYY-MM-DD` のように表示されれば確認できています。
@@ -184,7 +184,7 @@ for(const d of read(det)){
   console.log(hit.length&&hit.length===all.length?`内容 ${d.name}: ${hit.map(o=>o.event_type+"（"+o.seq+" 番）").join("・")} と一致`:`内容 ${d.name}: 不一致`);
   for(const [k,v] of Object.entries(JSON.parse(d.canonical)))if(k!=="salt"&&k!=="kind")console.log("    "+k+": "+JSON.stringify(v));
 }
-' chain-export.jsonl details.jsonl anchors/【年】/【月】/【年-月-日】.json
+' chain-export.jsonl details.jsonl anchors/2026/12/2026-12-26.json
 ```
 
 次の4つがそろえば、確認は完了です。
